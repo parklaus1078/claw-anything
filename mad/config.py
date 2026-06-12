@@ -174,6 +174,21 @@ def get_discord_command_channel_id() -> str:
     return str(load_settings().get("discord_command_channel_id", ""))
 
 
+def get_default_personas() -> list[str] | None:
+    """Get configured default brainstorm persona names, or None if unset.
+
+    Returns a list of persona short names (e.g., ["architect", "qa-strategist"]).
+    None means "no override" — callers should fall back to the hardcoded default set.
+    """
+    val = load_settings().get("default_personas")
+    if not val:
+        return None
+    if isinstance(val, list):
+        names = [str(n).strip() for n in val if str(n).strip()]
+        return names or None
+    return None
+
+
 def get_language() -> str:
     """Get the configured language for bot responses (en, ko, zh)."""
     lang = load_settings().get("language", "en")

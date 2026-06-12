@@ -164,10 +164,19 @@ def resolve_personas(names: list[str] | None) -> list[Persona]:
     Raises:
         click.BadParameter: If a name doesn't match any registered persona.
     """
-    if not names:
-        return list(DEFAULT_PERSONAS)
-
     import click
+
+    if not names:
+        from mad.config import get_default_personas
+        configured = get_default_personas()
+        if not configured:
+            return list(DEFAULT_PERSONAS)
+        resolved_default = []
+        for name in configured:
+            key = name.lower().strip()
+            if key in PERSONA_REGISTRY:
+                resolved_default.append(PERSONA_REGISTRY[key])
+        return resolved_default or list(DEFAULT_PERSONAS)
 
     resolved = []
     for name in names:

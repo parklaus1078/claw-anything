@@ -1215,6 +1215,67 @@ def personas():
     console.print(table)
     console.print(f"\n[dim]Total: {len(PERSONA_REGISTRY)} personas ({len(DEFAULT_PERSONAS)} default)[/]")
 
+    from mad.config import get_default_personas
+    configured = get_default_personas()
+    if configured:
+        console.print(f"[dim]Configured default (settings.json): {', '.join(configured)}[/]")
+    else:
+        console.print(f"[dim]No configured default — using built-in core set. Set with 'mad set-personas <names>'.[/]")
+
+
+# ===========================================================================
+# mad set-personas — configure default brainstorm personas
+# ===========================================================================
+
+@cli.command("set-personas")
+@click.argument("names", nargs=-1, required=False)
+@click.option("--reset", is_flag=True, default=False, help="Clear the configured default and revert to the built-in core set.")
+def set_personas(names: tuple[str, ...], reset: bool):
+    """Set the default brainstorm personas used when --brainstorm runs without --brainstorm-personas.
+
+    \b
+    Examples:
+      mad set-personas architect pragmatist qa-strategist
+      mad set-personas architect,pragmatist,security-expert
+      mad set-personas all
+      mad set-personas --reset
+    """
+    from mad.agents.brainstorm import PERSONA_REGISTRY
+
+    if reset:
+        save_settings({"default_personas": []})
+        log_ok("Default personas reset — built-in core set will be used.")
+        return
+
+    if not names:
+        log_err("Provide at least one persona name, or use --reset. Run 'mad personas' to see options.")
+        raise click.exceptions.Exit(1)
+
+    # Accept both space- and comma-separated input
+    raw: list[str] = []
+    for tok in names:
+        raw.extend(part for part in tok.split(",") if part.strip())
+
+    if any(n.lower().strip() == "all" for n in raw):
+        resolved = sorted(PERSONA_REGISTRY.keys())
+    else:
+        resolved = []
+        unknown = []
+        for n in raw:
+            key = n.lower().strip()
+            if key in PERSONA_REGISTRY:
+                if key not in resolved:
+                    resolved.append(key)
+            else:
+                unknown.append(n)
+        if unknown:
+            available = ", ".join(sorted(PERSONA_REGISTRY.keys()))
+            log_err(f"Unknown persona(s): {', '.join(unknown)}. Available: {available}")
+            raise click.exceptions.Exit(1)
+
+    save_settings({"default_personas": resolved})
+    log_ok(f"Default personas set ({len(resolved)}): {', '.join(resolved)}")
+
 
 # ===========================================================================
 # mad tokens — show cumulative token usage per project
